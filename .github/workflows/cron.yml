@@ -1,0 +1,33 @@
+name: Cron
+
+# 00:17 where I live. GitHub often lets him sleep in a little.
+on:
+  schedule:
+    - cron: '17 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: cron
+
+jobs:
+  sky:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      # Plain git and Python on purpose: no actions that need a newer version one day.
+      - name: Fetch the page
+        run: git clone --depth 1 "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY" .
+      - name: Turn the circles and fill the moons
+        run: python3 cron/cron.py "$GITHUB_REPOSITORY_OWNER"
+      - name: Commit, if anything changed
+        run: |
+          git add assets
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "The sky on $(date -u +'%-d %B')"
+          git push
