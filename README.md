@@ -30,7 +30,13 @@ I’ve been building for web, iOS and Android for close to six years.
   <source media="(min-width: 900.02px) and (prefers-color-scheme: dark), (min-width: 640.02px) and (max-width: 767.98px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rahul-269/rahul-269/main/assets/moons-desktop-dark.svg">
   <source media="(max-width: 640px) and (prefers-color-scheme: dark), (min-width: 768px) and (max-width: 900px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rahul-269/rahul-269/main/assets/moons-phone-dark.svg">
   <source media="(max-width: 640px), (min-width: 768px) and (max-width: 900px)" srcset="https://raw.githubusercontent.com/rahul-269/rahul-269/main/assets/moons-phone-light.svg">
-  <img src="https://raw.githubusercontent.com/rahul-269/rahul-269/main/assets/moons-desktop-light.svg" width="100%" alt="A golden clock floats in the night sky. Its twelve hours are the last twelve months, and each one carries a moon. Below it: my contributions in the last year, the number of active days in these twelve months, and my longest streak.">
+  <img src="https://raw.githubusercontent.com/rahul-269/rahul-269/main/assets/moons-desktop-light.svg" width="100%" alt="A golden clock floats in the night sky. Its twelve hours are the last twelve months, and each one carries a moon.">
+</picture>
+<picture>
+  <source media="(min-width: 900.02px) and (prefers-color-scheme: dark), (min-width: 640.02px) and (max-width: 767.98px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rahul-269/rahul-269/main/assets/numbers-desktop-dark.svg">
+  <source media="(max-width: 640px) and (prefers-color-scheme: dark), (min-width: 768px) and (max-width: 900px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rahul-269/rahul-269/main/assets/numbers-phone-dark.svg">
+  <source media="(max-width: 640px), (min-width: 768px) and (max-width: 900px)" srcset="https://raw.githubusercontent.com/rahul-269/rahul-269/main/assets/numbers-phone-light.svg">
+  <img src="https://raw.githubusercontent.com/rahul-269/rahul-269/main/assets/numbers-desktop-light.svg" width="100%" alt="My contributions in the last year, the number of active days in these twelve months, and my longest streak.">
 </picture>
 
 The one with a clock for a face is Cron. He comes out after midnight and counts my days on GitHub. Each moon is a month, and the more days I was active, the fuller it gets. The circles at the top of the page are the same days, with one ring for every year.

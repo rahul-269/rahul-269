@@ -101,11 +101,14 @@ def paint(days, year, today):
     run = moons.streak(days)
     pictures = {}
     for size in ('desktop', 'phone'):
-        for theme in ('dark', 'light'):
-            for name, parts in (
-                (f'hero-{size}-{theme}.svg', {'wheel': wheel.wheel(days, today, *wheel.SIZES[size])}),
-                (f'moons-{size}-{theme}.svg', moons.draw(days, year, run, today, moons.SHAPES[size])),
-            ):
+        changes = {
+            'hero': {'wheel': wheel.wheel(days, today, *wheel.SIZES[size])},
+            'moons': moons.draw(days, today, moons.SHAPES[size]),
+            'numbers': moons.numbers(days, year, run, today, moons.SHAPES[size]),
+        }
+        for scene, parts in changes.items():
+            for theme in ('dark', 'light'):
+                name = f'{scene}-{size}-{theme}.svg'
                 pictures[name] = fill((ASSETS / name).read_text(), parts)
     return pictures
 

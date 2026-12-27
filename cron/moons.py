@@ -1,35 +1,46 @@
 """The clock in the clouds. Its twelve hours are the last twelve months, and every hour carries a moon: new
 if nothing happened that month, full if something happened every single day.
 
-One frame of the moon's film strip is one day out of 31.
+The 32 looks of a moon lie side by side in one picture, eight in a row, and one step is one day out of 31.
+The digits come out of such a picture as well. Nothing here is an outline: a graphics card can shift finished
+pictures around all day long, while it struggles with hundreds of outlines.
 """
 
 import calendar
-import json
 import math
-import pathlib
 from datetime import date
 
-SIGNS = json.loads((pathlib.Path(__file__).parent / 'signs.json').read_text())
-FRAME = 104  # width of one moon in the film strip
+from wheel import num
+
+FRAME, ROW = 104, 8  # width of one moon in the picture with all its looks, and how many are in a row
 STEP = 2.75  # seconds until the next month comes to the front
+# How wide each digit is, in hundredths of its size. In the picture with all of them each one has a box to itself.
+DIGITS = {
+    '0': 65.7,
+    '1': 32.6,
+    '2': 50.4,
+    '3': 53.4,
+    '4': 60.1,
+    '5': 54.7,
+    '6': 62.2,
+    '7': 50.5,
+    '8': 62,
+    '9': 62.2,
+    ',': 22,
+}
+WIDE, HIGH, LEFT, BASE = 84, 110, 9, 85  # the box, and where in it a digit begins and stands
 
 # Sizes on the picture. c is the middle of the clock, rx and ry its radius seen at an angle.
 SHAPES = {
     'desktop': {
-        'W': 846, 'H': 668, 'ink': 560, 'c': (423, 308), 'rx': 318, 'ry': 112, 'far': 0.56, 'moon': 88, 'lift': 58, 'names': 356, 'letters': 38,
-        'cap': (423, 464, 17), 'figures': 46, 'wrap': False, 'sums': [(141, 606), (423, 606), (705, 606)], 'cron': 0.94, 'feet': 8,
+        'W': 846, 'H': 562, 'ink': 560, 'c': (423, 308), 'rx': 318, 'ry': 112, 'far': 0.56, 'moon': 88, 'lift': 58, 'names': 356, 'letters': 38,
+        'cap': (423, 464, 17), 'figures': 46, 'wrap': False, 'sums': [(141, 44), (423, 44), (705, 44)], 'low': 92, 'cron': 0.94, 'feet': 8,
     },
     'phone': {
-        'W': 358, 'H': 622, 'ink': 520, 'c': (179, 316), 'rx': 140, 'ry': 76, 'far': 0.60, 'moon': 44, 'lift': 32, 'names': 160, 'letters': 19,
-        'cap': (176, 427, 13), 'figures': 31, 'wrap': True, 'sums': [(60, 562), (179, 562), (298, 562)], 'cron': 0.70, 'feet': 5,
+        'W': 358, 'H': 522, 'ink': 520, 'c': (179, 316), 'rx': 140, 'ry': 76, 'far': 0.60, 'moon': 44, 'lift': 32, 'names': 160, 'letters': 19,
+        'cap': (176, 422, 13), 'figures': 31, 'wrap': True, 'sums': [(60, 34), (179, 34), (298, 34)], 'low': 84, 'cron': 0.70, 'feet': 5,
     },
 }  # fmt: skip
-
-
-def num(value):
-    text = f'{value:.1f}'.rstrip('0').rstrip('.')
-    return '0' if text in ('-0', '') else text
 
 
 def place(hour, shape):
@@ -54,7 +65,7 @@ def orbit(shape):
 
 
 def turning():
-    """The same for the clock itself."""
+    """The names of the months go round with the moons."""
     frames = []
     for hour in range(12):
         for part in [0, 0.62] + [0.62 + 0.38 * k / 8 for k in range(1, 8)]:
@@ -98,19 +109,18 @@ def caption(active, length, running):
     return f'{active} active day{"" if active == 1 else "s"}{so_far}'
 
 
-def word(parts, size, x=0, y=0):
-    """Outlined letters. parts is [(x, path)] at size 100."""
-    letters = ''.join(f'<path transform="translate({num(dx)})" d="{d}"/>' for dx, d in parts)
-    return f'<g transform="translate({num(x)} {num(y)}) scale({size / 100:g})">{letters}</g>'
-
-
 def figure(text, size, x, y):
-    """A number in the lettering of the name, centred on x."""
-    parts, width = [], 0
+    """A number in the lettering of the name, centred on x. All the edges come first, so none covers a digit."""
+    k = size / 100
+    edges = digits = ''
+    at = x - sum(DIGITS[c] for c in text) * k / 2
     for c in text:
-        parts.append((width, SIGNS['digits'][c][0]))
-        width += SIGNS['digits'][c][1]
-    return word(parts, size, x - width * size / 200, y)
+        column = list(DIGITS).index(c) * WIDE
+        box = f'<svg x="{num(at - LEFT * k)}" y="{num(y - BASE * k)}" width="{num(WIDE * k)}" height="{num(HIGH * k)}" viewBox="{column} {{}} {WIDE} {HIGH}"><use href="#dg"/></svg>'
+        edges += box.format(0)
+        digits += box.format(HIGH)
+        at += DIGITS[c] * k
+    return edges + digits
 
 
 def lines(words, x, y, wrap):
@@ -119,42 +129,45 @@ def lines(words, x, y, wrap):
     return ''.join(f'<text x="{num(x)}" y="{num(y + 17 * n)}">{row}</text>' for n, row in enumerate(rows))
 
 
-def draw(days, year, run, today, shape):
-    """The parts that change every night, by name. year: contributions in the past year. run: the longest streak."""
+def draw(days, today, shape):
+    """The parts of the moving picture that change every night, by name."""
     months = last_months(days, today)
-    numbers = year, sum(active for _, _, active, _ in months), run
-    far = near = names = lights = captions = ''
+    far = near = captions = ''
     for hour, (_, month, active, length) in enumerate(months):
         full = active / length
-        phase = 31 if active >= length else round(31 * full)
+        look = 31 if active >= length else round(31 * full)
         x, y, size = place(hour, shape)
         wait = f'animation-delay:-{(12 - hour) % 12 * STEP:g}s'
+        half = shape['moon'] / 2
         moon = (
-            f'<circle r="{shape["moon"] * 0.95:g}" fill="url(#ha)" fill-opacity="{0.12 + 0.75 * full:.2f}"/>'
-            f'<svg x="-{shape["moon"] / 2:g}" y="-{shape["moon"] / 2:g}" width="{shape["moon"]:g}" height="{shape["moon"]:g}" viewBox="0 0 {FRAME} {FRAME}">'
-            f'<g class="wx" style="--x:-{phase * FRAME}px;animation-timing-function:steps({max(1, phase)});animation-delay:{0.6 + hour * 0.12:.2f}s"><use href="#ms"/></g></svg>'
+            f'<use href="#ha" transform="scale({num(shape["moon"] * 0.95)})" opacity="{0.12 + 0.75 * full:.2f}"/>'
+            f'<svg x="-{half:g}" y="-{half:g}" width="{shape["moon"]:g}" height="{shape["moon"]:g}" viewBox="{look % ROW * FRAME} {look // ROW * FRAME} {FRAME} {FRAME}"><use href="#ms"/></svg>'
         )
         at = f'transform:translate({num(x)}px,{num(y)}px) scale({size:.3f})'
         for front in (False, True):
             shown = (math.cos(math.tau * hour / 12) > -0.01) == front
-            body = f'<g class="or" style="{at};{wait}"><g class="{"nr" if front else "fr"}" style="visibility:{"visible" if shown else "hidden"};{wait}"><g transform="translate(0 -{shape["lift"]:g})">{moon}</g></g></g>'
+            body = f'<g class="{"nr" if front else "fr"}" style="visibility:{"visible" if shown else "hidden"};{wait}"><g class="or" style="{at};{wait}"><g transform="translate(0 -{shape["lift"]:g})">{moon}</g></g></g>'
             if front:
                 near += body
             else:
                 far += body
-        a = math.tau * hour / 12
-        name = calendar.month_abbr[month]
-        names += f'<g transform="rotate({-30 * hour}) translate(0 {shape["names"]:g})">{word(SIGNS["months"][name], shape["letters"])}</g>'
-        lights += f'<circle cx="{num(shape["rx"] * math.sin(a))}" cy="{num(shape["rx"] * math.cos(a))}" r="{shape["moon"] * 0.9:g}" fill="url(#ha)" fill-opacity="{0.1 + 0.6 * full:.2f}"/>'
         text = caption(active, length, running=hour == 0 and today.day < length)
-        captions += f'<g class="ca" style="opacity:{int(hour == 0)};{wait}"><text>{calendar.month_name[month]}: {text}</text></g>'
+        captions += f'<text class="ca" style="visibility:{"visible" if hour == 0 else "hidden"};{wait}">{calendar.month_name[month]}: {text}</text>'
+    # The names of the months stand round a circle that only has to be turned until this month is in front.
+    names = f'<use href="#nm" transform="rotate({-30 * today.month})"/>'
+    return {'names': names, 'far': far, 'near': near, 'captions': captions}
+
+
+def numbers(days, year, run, today, shape):
+    """The three numbers. year: contributions in the past year. run: the longest streak."""
+    active = sum(month[2] for month in last_months(days, today))
     labels = [
         ('contributions', 'in the last year'),
         ('active days', 'in twelve moons'),
         ('days in a row,', 'my longest streak'),
     ]
-    sums = ''.join(
-        f'<g>{figure(f"{n:,}", shape["figures"], x, y)}</g>{lines(label, x, y + shape["figures"] * 0.62, shape["wrap"])}'
-        for n, label, (x, y) in zip(numbers, labels, shape['sums'])
-    )
-    return {'names': names, 'lights': lights, 'far': far, 'near': near, 'captions': captions, 'sums': sums}
+    places = list(zip((year, active, run), labels, shape['sums']))
+    return {
+        'digits': ''.join(figure(f'{n:,}', shape['figures'], x, y) for n, _, (x, y) in places),
+        'labels': ''.join(lines(label, x, y + shape['figures'] * 0.62, shape['wrap']) for _, label, (x, y) in places),
+    }
